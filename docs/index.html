@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How to set a proxy in Scrapy with Python. Compare request.meta, response.follow() and downloader middleware. Download a runnable spider and its CSV or JSON output.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="canonical" href="https://lundproxy.github.io/scrapy-proxy/">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Scrapy Proxy Lab · Python Web Scraping | LundProxy</title>
+  <script defer src="./recordings.js"></script>
+  <script defer src="./explorer.js"></script>
+</head>
+<body>
+  <main class="frame">
+    <nav aria-label="Project">
+      <a href="https://github.com/lundproxy/scrapy-proxy#readme" id="guide-tab"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 4Q6 2 1.5 3v11q4-1 7.5 1 3.5-2 7.5-1V3Q12 2 9 4v11"/></svg>README</a>
+      <a href="#explorer" id="tools-tab" aria-current="page"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="m6 4-5 5 5 5m6-10 5 5-5 5M10.5 2l-3 14"/></svg>Spider lab</a>
+      <a class="cli" href="https://www.lundproxy.com/developers/examples/scrapy-proxy/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=scrapy_proxy&amp;utm_content=lab"><span>LundProxy </span>Docs<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 14 14 4M5 4h9v9"/></svg></a>
+    </nav>
+    <section class="demo" id="explorer" aria-labelledby="heading">
+      <header class="headline">
+        <h1 id="heading">Scrapy proxy lab</h1>
+        <p>Three pages, nine books. Can you tell which requests went through the proxy?</p>
+      </header>
+      <div class="controls">
+        <div class="picker">
+          <span id="mode-label">Proxy setup</span>
+          <div class="switch" id="mode" role="group" aria-labelledby="mode-label">
+            <button type="button" value="first" aria-pressed="true">Start only</button>
+            <button type="button" value="explicit" aria-pressed="false">Pass on follow</button>
+            <button type="button" value="middleware" aria-pressed="false">Middleware</button>
+          </div>
+        </div>
+        <button id="run" type="button"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M5 3 17 10 5 17Z" fill="currentColor"/></svg><span>Replay crawl</span></button>
+      </div>
+      <section class="trace" aria-label="Recorded bookshop crawl">
+        <div class="bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>books.py / request trace</span>
+          <span class="offline">Local recording</span>
+        </div>
+        <ol class="track" id="track"></ol>
+        <div class="totals">
+          <span id="summary" role="status"></span>
+          <button type="button" class="icon" id="export"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Save trace</button>
+        </div>
+      </section>
+      <div class="insight">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6v.3"/></svg>
+        <p id="reason"></p>
+        <button type="button" id="fix">Apply fix <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="workspace">
+        <section aria-labelledby="spider-heading">
+          <h2 id="spider-heading">Run it in Python</h2>
+          <div class="editor">
+            <div class="bar">
+              <span class="filename">books.py</span>
+              <button type="button" class="icon" id="copy"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4.5 13H3V3h10v1.5"/></svg>Copy</button>
+              <button type="button" class="icon" id="download"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Save .py</button>
+            </div>
+            <pre tabindex="0" aria-label="Routing excerpt"><code id="source"></code></pre>
+          </div>
+          <div id="fallback" hidden><label>Copy the full script<textarea id="selected" readonly rows="4"></textarea></label></div>
+          <p class="caption">The excerpt shows the routing logic. Copy or save the full spider with both local servers. Run it with Python 3.11+.</p>
+          <pre class="command" tabindex="0" id="command"></pre>
+        </section>
+        <section aria-labelledby="results-heading">
+          <div class="section-top">
+            <h2 id="results-heading">Extracted books</h2>
+            <div class="exports">
+              <button id="json" type="button" title="Save books.json"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>JSON</button>
+              <button id="csv" type="button" title="Save books.csv"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>CSV</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>SKU</th><th>Title</th><th>USD</th></tr></thead>
+            <tbody id="items"></tbody>
+          </table>
+        </section>
+      </div>
+      <details id="gateway">
+        <summary>Use LundProxy in your own spider</summary>
+        <p>For an authorized crawl, choose the product on your order and the entry gateway nearest your worker. This does not select the exit country or change the local demo.</p>
+        <div class="gateway-controls">
+          <label>Product<select id="product"><option value="rotating">Rotating Proxies</option><option value="residential">Premium Residential</option></select></label>
+          <label>Entry gateway<select id="region"><option value="us">United States</option><option value="eu">Europe</option><option value="as">Asia</option></select></label>
+        </div>
+        <pre class="command" tabindex="0"><code id="connection"></code></pre>
+        <p>Replace the sample port and credentials in a private copy. Pass <code>meta={"proxy": gateway}</code> on each intended request. For dedicated ports, use the exact host and port assigned to your order.</p>
+      </details>
+      <footer>
+        <a href="https://github.com/lundproxy/scrapy-proxy#get-started">Read the tutorial →</a>
+        <a href="https://lundproxy.github.io/rotating-proxies-with-python/">Try the Python rotation lab ↗</a>
+      </footer>
+    </section>
+  </main>
+  <noscript>Enable JavaScript to replay Scrapy recordings and download the examples.</noscript>
+</body>
+</html>
